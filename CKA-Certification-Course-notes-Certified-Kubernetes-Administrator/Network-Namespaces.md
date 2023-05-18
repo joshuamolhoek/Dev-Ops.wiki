@@ -1,0 +1,118 @@
+how to create networking ns
+
+ip netns add red
+
+ip netns add blue
+
+then run the following command to ensure that they were created properly
+
+ip netns
+
+ip link
+
+ip netns exec red ip link
+
+ip -n red link
+
+arp
+
+ip netns exec red arp
+
+ip netns exec red route
+
+ip link add veth-red type veth peer name veth-blue
+
+ip link set veth-red netns red
+
+ip link set veth-blue netns blue
+
+ip -n red addr add 192.168.15.1 dev veth-red
+
+ip -n blue addr add 92.168.15.2 dev veth-blue
+
+ip -n red link set veth-red up 
+
+ip -n blue link set veth-blue up
+
+ip netns exec red ping 192.168.15.2
+
+ip netns exec red arp
+
+ip netns exec blue arp
+
+arp
+
+using linux bridge to create a virtual switch
+
+ip link add v-net-0 type bridge
+
+ip link
+
+ip link set dev v-net-0 up
+
+ip -n red link del veth-red
+
+ip link add veth-red type veth peer name veth-red-br
+
+ip link add veth-blue type veth peer name veth-blue-br
+
+ip link set veth-red netns red
+
+ip link set veth-red-br master v-net-0
+
+ip link set veth-blue netns blue
+
+ip link set veth-blue-br master v-net-0
+
+ip -n red addr add 192.168.15.1 dev veth-red
+
+ip -n blue addr add 192.168.15.2 dev veth-blue
+
+ip -n red link set veth-red up
+
+ip -n blue link set veth-blue up
+
+ping 192.168.15.1
+
+ip addr add 192.168.15.5/24 dev v-net-0
+
+ping 192.168.15.1
+
+ip netns exec blue ping 192.168.1.3
+
+ip netns exec blue route
+
+ip netns exec blue ip route add 192.168.1.0/24 via 192.168.15.5
+
+ip netns exec blue ping 192.168.1.3
+
+iptabeels -t nat -A POSTROUTING -s 192.168.15.0/24 -j MASQUERADE
+
+ip netns exec blue ping 192.168.1.3
+
+ip netns ecec blue ping 8.8.8.8
+
+ip netns exec blue route
+
+ip netns exec blue ip route add default via 192.168.15.5
+
+ip netns exec blue ping 8.8.8.8
+
+ping 192.168.15.2
+
+iptables -t nat -A PREROUTING --dport 80 --to-destination 192.168.15.2:80 -j DNAT
+
+EXTRA INFORMATION IF YOU ARE RUNNING INTO ISSUES
+
+While testing the Network Namespaces, if you come across issues where you can’t ping one namespace from the other, make sure you set the NETMASK while setting IP Address. ie: 192.168.1.10/24
+
+ip -n red addr add 192.168.1.10/24 dev veth-red
+
+Another thing to check is FirewallD/IP Table rules. Either add rules to IP Tables to allow traffic from one namespace to another. Or disable IP Tables all together (Only in a learning environment).
+
+
+
+
+Useful Commands
+
+ps aux
